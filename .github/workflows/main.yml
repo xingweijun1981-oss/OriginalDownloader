@@ -33,6 +33,27 @@ jobs:
           test -n "$ZIP_FILE"
           unzip -q "$ZIP_FILE" -d source
 
+      - name: Fix Java Kotlin version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/app/build.gradle.kts")
+          s = p.read_text()
+          addition = '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          '''
+          if "compileOptions" not in s:
+              s = s.replace("    defaultConfig {", addition + "\n    defaultConfig {")
+          p.write_text(s)
+          PY
+
       - name: Build APK
         run: gradle -p source :app:assembleDebug
 
